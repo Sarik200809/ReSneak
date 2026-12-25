@@ -26,7 +26,24 @@ dependencies {
 
     // Use `mod{dependency type}` even on 26.1+ - loom-back-compat converts them
     modImplementation("net.fabricmc:fabric-loader:${sc.properties["deps.fabric_loader"]}")
+
+    // Only for the client game test in src/gametest. The mod must not use it: players don't need Fabric API.
+    modImplementation("net.fabricmc.fabric-api:fabric-api:${sc.properties["deps.fabric_api"]}")
 }
+
+// A separate test mod in src/gametest, never part of the release jar
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "resneak-gametest"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true // Written only into the test's own run directory
+    }
+}
+
+// -PassertFix=true also requires exactly one transition with the fixes switched on
+val assertFix = providers.gradleProperty("assertFix").getOrElse("false")
 
 loom {
     fabricModJsonPath = rootProject.file("src/main/resources/fabric.mod.json") // Useful for interface injection
@@ -37,8 +54,16 @@ loom {
     runConfigs.all {
         preferGradleTask = true
         generateRunConfig = true
-        runDirectory = rootProject.file("run") // Shares the run directory between versions
         jvmArguments.add("-Dmixin.debug.export=true") // Exports transformed classes for debugging
+
+        if (name == "clientGameTest") {
+            // Keeps its own run directory: it is wiped before every run
+            jvmArguments.add("-Dresneak.gametest.assertFix=$assertFix")
+            // The test delays packets itself, which Fabric's packet synchronizer does not allow
+            jvmArguments.add("-Dfabric.client.gametest.disableNetworkSynchronizer=true")
+        } else {
+            runDirectory = rootProject.file("run") // Shares the run directory between versions
+        }
     }
 }
 

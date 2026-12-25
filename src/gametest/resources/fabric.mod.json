@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "resneak-gametest",
+  "version": "1.0.0",
+  "name": "ReSneak Game Test",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["dev.resneak.gametest.ReSneakClientGameTest"]
+  },
+  "mixins": ["resneak-gametest.mixins.json"],
+  "depends": { "resneak": "*", "fabric-client-gametest-api-v1": "*" }
+}
