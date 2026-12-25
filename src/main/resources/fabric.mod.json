@@ -5,6 +5,7 @@
   "name": "${name}",
   "description": "Stops sneaking, sprinting and the spyglass from flickering when a server echoes your own actions back late.",
   "authors": ["Sarik"],
+  "contact": { "homepage": "https://github.com/Sarik200809/ReSneak", "sources": "https://github.com/Sarik200809/ReSneak", "issues": "https://github.com/Sarik200809/ReSneak/issues" },
   "license": "Apache-2.0",
   "icon": "assets/resneak/icon.png",
   "environment": "client",
