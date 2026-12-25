@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
-/** Records the local player's state at the end of every tick and after every entity data packet for them. */
+/** Records the local player's state at the end of every tick and after every entity data or attributes packet for them. */
 public final class Probe {
 	/** eyeHeight is NaN for samples taken between ticks. */
 	record Sample(Pose pose, boolean sprinting, boolean usingItem, boolean scoping, boolean glowing,
@@ -25,7 +25,7 @@ public final class Probe {
 	private Probe() {
 	}
 
-	public static void afterEntityData(int entityId) {
+	public static void afterPacket(int entityId) {
 		LocalPlayer player = Minecraft.getInstance().player;
 
 		if (player != null && player.getId() == entityId) {

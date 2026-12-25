@@ -24,7 +24,7 @@ public abstract class ClientPacketListenerMixin {
 			method = "handleSetEntityData",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/network/syncher/SynchedEntityData;assignValues(Ljava/util/List;)V"))
 	private List<SynchedEntityData.DataValue<?>> resneak$filterOwnData(
-			List<SynchedEntityData.DataValue<?>> items, @Local Entity entity) {
+			List<SynchedEntityData.DataValue<?>> items, @Local(ordinal = 0) Entity entity) {
 		if (entity != Minecraft.getInstance().player) {
 			return items;
 		}
@@ -33,7 +33,7 @@ public abstract class ClientPacketListenerMixin {
 
 	/** The server echoes the sprint speed modifier too, in this packet, and it arrives just as late. */
 	@Inject(method = "handleUpdateAttributes", at = @At("TAIL"))
-	private void resneak$keepSprintModifier(ClientboundUpdateAttributesPacket packet, CallbackInfo ci) {
+	private void resneak$dropStaleSprintBoost(ClientboundUpdateAttributesPacket packet, CallbackInfo ci) {
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (ReSneakConfig.fixSprint && player != null && packet.getEntityId() == player.getId()) {
 			((LocalPlayerHooks) player).resneak$afterAttributes();

@@ -74,7 +74,9 @@ public abstract class LocalPlayerMixin implements LocalPlayerHooks {
 			Object result = value;
 			int id = value.id();
 			if (fixPose && id == EntityAccessor.resneak$pose().id()) {
-				if (value.value() != self.getPose() && resneak$isClientPose((Pose) value.value())) {
+				// Both must be client poses: only the server can end one of its own, such as sleeping.
+				if (value.value() != self.getPose() && resneak$isClientPose((Pose) value.value())
+						&& resneak$isClientPose(self.getPose())) {
 					result = null;
 				}
 			} else if (fixSprint && id == EntityAccessor.resneak$sharedFlags().id()) {
@@ -105,10 +107,11 @@ public abstract class LocalPlayerMixin implements LocalPlayerHooks {
 	public void resneak$afterAttributes() {
 		long now = resneak$now();
 		resneak$observe(now);
-		if (resneak$sync.sprintRecent(now, resneak$window())) {
-			LocalPlayer self = (LocalPlayer) (Object) this;
-			// Re-adds or removes the sprint modifier to match the flag; the flag itself does not change.
-			self.setSprinting(self.isSprinting());
+		LocalPlayer self = (LocalPlayer) (Object) this;
+		// Never the other way round: adding a boost the server took away would make the player faster than
+		// the server allows. If it was only a late echo, the echo of the newer sprint brings the boost back.
+		if (!self.isSprinting() && resneak$sync.sprintRecent(now, resneak$window())) {
+			self.setSprinting(false);
 		}
 	}
 

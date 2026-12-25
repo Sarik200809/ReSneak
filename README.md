@@ -11,6 +11,8 @@ A server sends your own actions back to you. With lag, that echo arrives after y
 
 ReSneak only changes how your client handles what the server sends. It sends nothing extra to the server.
 
+If you stop sprinting and start again at once, the FOV can still dip once: ReSneak never gives back a speed boost the server just removed, because that would make you faster than the server allows.
+
 ## Supported versions
 
 Minecraft 1.21.11, 26.3, 26.4 and 26.4.1 with Fabric Loader. Fabric API is not needed.

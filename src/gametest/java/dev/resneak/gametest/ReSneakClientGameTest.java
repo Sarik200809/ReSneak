@@ -40,6 +40,7 @@ public class ReSneakClientGameTest implements FabricClientGameTest {
 	private LatencyHandler latency;
 	private boolean fix;
 	private List<Pose> vanillaDeathPoses;
+	private int vanillaBoostTicks;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -105,9 +106,11 @@ public class ReSneakClientGameTest implements FabricClientGameTest {
 		useSpyglass();
 		serverCancelsSettledSprint();
 		serverCancelsNewSprint();
+		restartSprint();
 		serverGlows();
 		serverGlowsDuringSprintTap();
 		serverForcesDyingPose();
+		serverEndsDyingPoseInsideBlocks();
 		death();
 		// The new player after a respawn must behave like the first one
 		tapSneak("tap sneak after respawn");
@@ -193,12 +196,66 @@ public class ReSneakClientGameTest implements FabricClientGameTest {
 				check(player.isSprinting(), label("early server cancel") + ": the server never saw the sprint");
 				player.setSprinting(false);
 			});
-			ticks(SETTLE_TICKS);
+			boostEndsAsSoonAsInVanilla();
 			expectClient("server cancels a new sprint", "stopped sprinting", client -> !client.player.isSprinting());
 			expectClient("server cancels a new sprint", "without a speed boost", client -> !Probe.hasSpeedBoost(client.player));
 			context.getInput().releaseKey(options -> options.keyUp);
 			ticks(SETTLE_TICKS);
 		});
+	}
+
+	/** Keeping the speed boost after the server took it away would look like speed hacking. */
+	private void boostEndsAsSoonAsInVanilla() {
+		int boosted = 0;
+
+		for (int i = 0; i < SETTLE_TICKS; i++) {
+			ticks(1);
+
+			if (clientIs(client -> Probe.hasSpeedBoost(client.player))) {
+				boosted++;
+			}
+		}
+
+		LOGGER.info("RESULT {}: speed boost lasted {} more ticks", label("server cancels a new sprint"), boosted);
+
+		if (!fix) {
+			vanillaBoostTicks = boosted;
+		} else {
+			check(boosted <= vanillaBoostTicks + 1, label("server cancels a new sprint") + ": the speed boost lasted "
+					+ boosted + " ticks, in vanilla " + vanillaBoostTicks);
+		}
+	}
+
+	/** The echo of the stop arrives after sprinting has started again. */
+	private void restartSprint() {
+		List<Probe.Sample> samples = record(() -> {
+			startSprinting();
+			ticks(SETTLE_TICKS);
+			context.runOnClient(Probe::start);
+			context.getInput().releaseKey(options -> options.keyUp);
+			ticks(2);
+			context.getInput().holdKey(options -> options.keyUp);
+			context.getInput().holdKey(options -> options.keySprint);
+			ticks(2);
+			context.getInput().releaseKey(options -> options.keySprint);
+			ticks(SETTLE_TICKS);
+
+			if (fix) {
+				expectClient("restart sprint", "sprinting", client -> client.player.isSprinting());
+				expectClient("restart sprint", "with a speed boost", client -> Probe.hasSpeedBoost(client.player));
+			}
+
+			context.getInput().releaseKey(options -> options.keyUp);
+			ticks(SETTLE_TICKS);
+		});
+
+		int count = Probe.turnedOn(samples, Probe.Sample::sprinting);
+		LOGGER.info("RESULT {}: sprinting off->on = {}, speed boost off->on = {}", label("restart sprint"), count,
+				Probe.turnedOn(samples, Probe.Sample::speedBoost));
+
+		if (fix && ASSERT_FIX) {
+			check(count == 1, label("restart sprint") + ": sprinting off->on = " + count + ", expected 1");
+		}
 	}
 
 	private void serverGlows() {
@@ -245,6 +302,22 @@ public class ReSneakClientGameTest implements FabricClientGameTest {
 		LOGGER.info("RESULT {}: poses {}", label("server sets the DYING pose"), poses);
 		check(poses.contains(Pose.DYING), label("server sets the DYING pose") + ": it never reached the client");
 		expectClient("server sets the DYING pose", "standing again", client -> client.player.getPose() == Pose.STANDING);
+	}
+
+	/** Inside blocks the client can't work out a pose itself, so it depends on the server's. */
+	private void serverEndsDyingPoseInsideBlocks() {
+		record(() -> {
+			server.runCommand("fill -2 -60 -2 2 -56 2 minecraft:stone");
+			ticks(SETTLE_TICKS);
+			onServerPlayer(player -> player.setPose(Pose.DYING));
+			ticks(SETTLE_TICKS / 2);
+			expectClient("pose inside blocks", "dying", client -> client.player.getPose() == Pose.DYING);
+			onServerPlayer(player -> player.setPose(Pose.STANDING));
+			ticks(SETTLE_TICKS / 2);
+			expectClient("pose inside blocks", "standing", client -> client.player.getPose() == Pose.STANDING);
+			server.runCommand("fill -2 -60 -2 2 -56 2 minecraft:air");
+			ticks(SETTLE_TICKS);
+		});
 	}
 
 	/**

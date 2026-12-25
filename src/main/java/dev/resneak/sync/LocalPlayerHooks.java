@@ -7,6 +7,6 @@ public interface LocalPlayerHooks {
 	/** Returns {@code items} itself unless something has to be held back; never modifies it. */
 	List<?> resneak$filterData(List<?> items);
 
-	/** Called after the server replaced the player's attribute modifiers. */
+	/** Called after the server replaced the player's attribute modifiers; removes a stale sprint boost. */
 	void resneak$afterAttributes();
 }

@@ -45,6 +45,7 @@ class LocalPlayerSyncTest {
 			sync.observeFlags(local, now);
 			// The echo of the previous tap arrives only now, always the opposite of the local value.
 			assertEquals(local, sync.filterShared(local ^ SPRINT, now + 50, WINDOW));
+			assertEquals(local, sync.expireShared(local, now + 60, WINDOW));
 		}
 		assertEquals(local, sync.filterShared(local, 2200, WINDOW));
 		assertFalse(sync.hasPending());
@@ -169,6 +170,30 @@ class LocalPlayerSyncTest {
 		assertEquals(SPRINT, sync.filterShared(SPRINT, late, window));
 		sync.observeFlags(SPRINT, late);
 		assertEquals(0, sync.filterShared(0, late + 100, window));
+	}
+
+	@Test
+	void constantTappingCannotHoldAServerValueForever() {
+		sync.observeFlags(SPRINT, 100);
+		assertEquals(SPRINT, sync.filterShared(0, 200, WINDOW));
+		// The server says nothing more, while the player taps on.
+		sync.observeFlags(0, 300);
+		sync.observeFlags(SPRINT, 400);
+		sync.observeFlags(0, 550);
+		sync.observeFlags(SPRINT, 650);
+		assertEquals(SPRINT, sync.expireShared(SPRINT, 699, WINDOW));
+		assertEquals(0, sync.expireShared(SPRINT, 700, WINDOW));
+		assertFalse(sync.hasPending());
+	}
+
+	@Test
+	void repeatingAHeldValueDoesNotHoldItLonger() {
+		sync.observeFlags(SPRINT, 100);
+		sync.filterShared(0, 200, WINDOW);
+		sync.observeFlags(0, 300);
+		sync.observeFlags(SPRINT, 400);
+		sync.filterShared(ON_FIRE, 600, WINDOW);
+		assertEquals(0, sync.expireShared(SPRINT, 700, WINDOW));
 	}
 
 	@Test

@@ -16,7 +16,7 @@ public final class LocalPlayerSync {
 
 	/** Server tick, client tick and jitter on top of the round trip; also covers a still unknown ping. */
 	static final long MARGIN_MILLIS = 350;
-	/** A held server value is applied at most this long after the client's last change of it. */
+	/** The longest a server value can be held while the server repeats it or stays silent. */
 	static final long CAP_MILLIS = 2000;
 
 	private final EchoGate sprint = new EchoGate();
