@@ -5,6 +5,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +14,8 @@ import java.util.function.Predicate;
 /** Records the local player's state at the end of every tick and after every entity data packet for them. */
 public final class Probe {
 	/** eyeHeight is NaN for samples taken between ticks. */
-	record Sample(Pose pose, boolean sprinting, boolean usingItem, boolean scoping, boolean glowing, float eyeHeight) {
+	record Sample(Pose pose, boolean sprinting, boolean usingItem, boolean scoping, boolean glowing,
+			boolean speedBoost, float eyeHeight) {
 	}
 
 	/** Client thread only, like every write to it. */
@@ -57,8 +59,14 @@ public final class Probe {
 	private static void add(LocalPlayer player, float eyeHeight) {
 		if (recording) {
 			SAMPLES.add(new Sample(player.getPose(), player.isSprinting(), player.isUsingItem(), player.isScoping(),
-					player.isCurrentlyGlowing(), eyeHeight));
+					player.isCurrentlyGlowing(), hasSpeedBoost(player), eyeHeight));
 		}
+	}
+
+	/** The sprint speed modifier, which the FOV follows. The server sends it apart from the sprint flag. */
+	static boolean hasSpeedBoost(LocalPlayer player) {
+		return player.getAttributeValue(Attributes.MOVEMENT_SPEED)
+				> player.getAttributeBaseValue(Attributes.MOVEMENT_SPEED) + 1.0E-4;
 	}
 
 	/** How many times the state went from off to on. */

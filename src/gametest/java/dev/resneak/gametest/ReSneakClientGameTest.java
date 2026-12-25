@@ -13,6 +13,9 @@ import net.minecraft.world.entity.Pose;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.ServerSocket;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
@@ -49,6 +52,8 @@ public class ReSneakClientGameTest implements FabricClientGameTest {
 		properties.setProperty("gamemode", "survival");
 		properties.setProperty("view-distance", "5");
 		properties.setProperty("simulation-distance", "5");
+		// So that several versions can be tested at the same time
+		properties.setProperty("server-port", Integer.toString(freePort()));
 
 		try (TestDedicatedServerContext dedicated = context.worldBuilder().createServer(properties);
 				var connection = dedicated.connect()) {
@@ -76,6 +81,14 @@ public class ReSneakClientGameTest implements FabricClientGameTest {
 
 		if (!failures.isEmpty()) {
 			throw new AssertionError("ReSneak game test failed:\n  " + String.join("\n  ", failures));
+		}
+	}
+
+	private static int freePort() {
+		try (ServerSocket socket = new ServerSocket(0)) {
+			return socket.getLocalPort();
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
 		}
 	}
 
@@ -115,6 +128,8 @@ public class ReSneakClientGameTest implements FabricClientGameTest {
 	private void tapSprint() {
 		List<Probe.Sample> samples = record(this::tapSprintKeys);
 		expectOnce("tap sprint", "sprinting off->on", Probe.turnedOn(samples, Probe.Sample::sprinting));
+		expectOnce("tap sprint", "speed boost off->on", Probe.turnedOn(samples, Probe.Sample::speedBoost));
+		expectClient("tap sprint", "without a speed boost", client -> !Probe.hasSpeedBoost(client.player));
 	}
 
 	private void tapSprintKeys() {
@@ -159,6 +174,7 @@ public class ReSneakClientGameTest implements FabricClientGameTest {
 			onServerPlayer(player -> player.setSprinting(false));
 			ticks(SETTLE_TICKS);
 			expectClient("server cancels a settled sprint", "stopped sprinting", client -> !client.player.isSprinting());
+			expectClient("server cancels a settled sprint", "without a speed boost", client -> !Probe.hasSpeedBoost(client.player));
 			context.getInput().releaseKey(options -> options.keyUp);
 			ticks(SETTLE_TICKS);
 		});
@@ -179,6 +195,7 @@ public class ReSneakClientGameTest implements FabricClientGameTest {
 			});
 			ticks(SETTLE_TICKS);
 			expectClient("server cancels a new sprint", "stopped sprinting", client -> !client.player.isSprinting());
+			expectClient("server cancels a new sprint", "without a speed boost", client -> !Probe.hasSpeedBoost(client.player));
 			context.getInput().releaseKey(options -> options.keyUp);
 			ticks(SETTLE_TICKS);
 		});
