@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "${id}",
+  "version": "${version}",
+  "name": "${name}",
+  "description": "Stops sneaking, sprinting and the spyglass from flickering when a server echoes your own actions back late.",
+  "authors": ["Sarik"],
+  "license": "Apache-2.0",
+  "icon": "assets/resneak/icon.png",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.resneak.ReSneak"] },
+  "mixins": ["resneak.mixins.json"],
+  "depends": { "fabricloader": ">=${loader}", "minecraft": "${minecraft}" },
+  "breaks": { "sneakfix": "*" }
+}
